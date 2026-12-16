@@ -224,26 +224,40 @@
 
   const AGENDA_URL = 'https://fotos.doorpg.com.br/site/agenda.json';
 
-  /** Busca a agenda no R2 (Central laroca.dev); null se falhar/inválida/vazia → usa AGENDA embutida. */
+  /**
+   * Busca a agenda no R2 (Central laroca.dev); null só se o fetch falhar ou o JSON for inválido → usa AGENDA
+   * embutida. JSON válido com a lista vazia (datas e semanas passadas ou retiradas) = agenda vazia.
+   * `semanas` (opcional): arte única com vários dias; aparece antes das datas e some depois do último dia.
+   */
   async function carregarAgenda() {
     try {
       const r = await fetch(AGENDA_URL, { cache: 'no-cache' });
       if (!r.ok) return null;
       const j = await r.json();
-      if (!j || !Array.isArray(j.itens) || !j.itens.length) return null;
+      if (!j || !Array.isArray(j.itens)) return null;
       const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); // AAAA-MM-DD
+      const semanas = (Array.isArray(j.semanas) ? j.semanas : [])
+        .filter(s => s && s.file && s.label && Array.isArray(s.datas) && s.datas.some(d => d >= hoje))
+        .map(s => ({ file: s.file, label: s.label, ticketUrl: s.ticketUrl, semana: true }));
       const itens = j.itens.filter(i => i && i.file && i.label);
-      if (!itens.length) return null;
-      return itens.filter(i => !i.data || i.data >= hoje);
+      return semanas.concat(itens.filter(i => !i.data || i.data >= hoje));
     } catch (e) {
       return null;
     }
   }
 
   function renderAgenda(lista) {
-  lista.forEach(({ file, label, ticketUrl }) => {
+  if (!lista.length) {
+    const vazio = document.createElement('p');
+    vazio.className = 'agenda-vazia';
+    vazio.textContent = 'Agenda da semana em breve.';
+    grid.appendChild(vazio);
+    return;
+  }
+  lista.forEach(({ file, label, ticketUrl, semana }) => {
     const card = document.createElement('div');
-    card.className = 'agenda-card';
+    // arte da semana: card largo, arte inteira e a data embaixo (sem cobrir a arte)
+    card.className = semana ? 'agenda-card agenda-card--semana' : 'agenda-card';
 
     const img = document.createElement('img');
     // Adicionado ?v=2 para quebrar o cache de imagens atualizadas com o mesmo nome

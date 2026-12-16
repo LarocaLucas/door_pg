@@ -471,6 +471,22 @@ ul { list-style: none; }
   font-size: 1.2rem; letter-spacing: 0.08em;
 }
 
+/* Arte da semana (uma arte com vários dias): linha inteira, centralizada, sem cortar */
+.agenda-card--semana {
+  grid-column: 1 / -1; justify-self: center;
+  width: 100%; max-width: 560px;
+}
+.agenda-card--semana .agenda-date {
+  position: static; background: var(--black);
+  padding: 0.8rem;
+}
+.agenda-card--semana:hover img { transform: none; }
+.agenda-vazia {
+  grid-column: 1 / -1; text-align: center;
+  color: var(--gray); font-size: 0.9rem; letter-spacing: 0.1em;
+  padding: 2rem 0;
+}
+
 .agenda-cta {
   text-align: center; border-top: 1px solid var(--gray-dim);
   padding: 1.5rem 0 0;
